@@ -1,23 +1,54 @@
 import {
-  ArrowLeftRight, BarChart3, Boxes, Building2, ClipboardList, Download, LogOut,
-  Package, RotateCcw, ShieldAlert, ShoppingCart, Truck, Users, Warehouse
+  Activity, ArrowLeftRight, BarChart3, Box, Boxes, Building2, Calendar, ClipboardCheck, ClipboardList,
+  Compass, Download, FileText, Hammer, Layers, LogOut, Package, RotateCcw, ShieldAlert, ShieldCheck,
+  ShoppingCart, SlidersHorizontal, Thermometer, Truck, Users, Warehouse
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { AnalyticsDashboardTab } from '../components/AnalyticsDashboardTab';
+import { CartonizationFreightTab } from '../components/CartonizationFreightTab';
+import { ColdChainMonitorTab } from '../components/ColdChainMonitorTab';
+import { ControlTowerTab } from '../components/ControlTowerTab';
+import { CrossDockTab } from '../components/CrossDockTab';
+import { CycleCountTab } from '../components/CycleCountTab';
+import { KittingVasTab } from '../components/KittingVasTab';
+import { LaborBillingTab } from '../components/LaborBillingTab';
+import { LotTraceabilityTab } from '../components/LotTraceabilityTab';
 import { OperationsTab } from '../components/OperationsTab';
+import { QualityComplianceTab } from '../components/QualityComplianceTab';
+import { RmaInspectionTab } from '../components/RmaInspectionTab';
+import { ShipmentComplianceTab } from '../components/ShipmentComplianceTab';
+import { SlottingOptimizationTab } from '../components/SlottingOptimizationTab';
+import { WavePutawayTab } from '../components/WavePutawayTab';
+import { YardDockTab } from '../components/YardDockTab';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 
 const SIDEBAR_ITEMS = [
   { key: 'dashboard', label: 'Dashboard', icon: BarChart3 },
+  { key: 'control-tower', label: 'Control Tower', icon: Activity },
+  { key: 'analytics', label: 'Analytics & EOQ', icon: Activity },
   { key: 'warehouses', label: 'Warehouses & Bins', icon: Warehouse },
   { key: 'products', label: 'Products & Categories', icon: Package },
   { key: 'inventory', label: 'Inventory & Ledger', icon: Boxes },
+  { key: 'slotting', label: 'Slotting Optimizer', icon: Compass },
+  { key: 'cycle-counts', label: 'Cycle Counts', icon: ClipboardList },
   { key: 'purchase-orders', label: 'Purchase Orders & GRN', icon: ShoppingCart },
+  { key: 'cross-dock', label: 'Cross-Docking', icon: ArrowLeftRight },
+  { key: 'waves', label: 'Wave & Putaway', icon: Layers },
+  { key: 'kitting-vas', label: 'Kitting & VAS', icon: Hammer },
+  { key: 'cartonization', label: 'Cartonization & Freight', icon: Box },
   { key: 'transfers', label: 'Stock Transfers', icon: ArrowLeftRight },
   { key: 'sales-orders', label: 'Sales & Fulfillment', icon: Truck },
+  { key: 'yard-dock', label: 'Yard & Dock Doors', icon: Calendar },
+  { key: 'cold-chain', label: 'Cold Chain & Hazmat', icon: Thermometer },
   { key: 'returns', label: 'Returns Management', icon: RotateCcw },
+  { key: 'rma-inspection', label: 'RMA Inspection & Refurb', icon: ClipboardCheck },
+  { key: 'quality-alerts', label: 'QA Holds & Alerts', icon: ShieldCheck },
+  { key: 'traceability', label: 'Lot & Serial Recall', icon: Package },
+  { key: 'billing-labor', label: '3PL Billing & Labor', icon: FileText },
+  { key: 'tracking-rules', label: 'Tracking & Rules', icon: SlidersHorizontal },
   { key: 'suppliers', label: 'Suppliers & Customers', icon: Building2 },
   { key: 'audit', label: 'Users & Audit Logs', icon: ShieldAlert },
 ];
@@ -296,6 +327,121 @@ export function WmsWorkspace() {
                 </table>
               </div>
             </div>
+          )}
+
+          {tab === 'analytics' && <AnalyticsDashboardTab setToast={setToast} />}
+
+          {tab === 'cycle-counts' && (
+            <CycleCountTab
+              warehouses={state.whData?.warehouses || []}
+              products={state.products}
+              setToast={setToast}
+              refreshAll={loadAll}
+            />
+          )}
+
+          {tab === 'waves' && (
+            <WavePutawayTab
+              warehouses={state.whData?.warehouses || []}
+              products={state.products}
+              salesOrders={state.salesData?.orders || []}
+              setToast={setToast}
+              refreshAll={loadAll}
+            />
+          )}
+
+          {tab === 'yard-dock' && (
+            <YardDockTab
+              warehouses={state.whData?.warehouses || []}
+              setToast={setToast}
+            />
+          )}
+
+          {tab === 'quality-alerts' && (
+            <QualityComplianceTab
+              warehouses={state.whData?.warehouses || []}
+              products={state.products}
+              setToast={setToast}
+              refreshAll={loadAll}
+            />
+          )}
+
+          {tab === 'traceability' && (
+            <LotTraceabilityTab
+              warehouses={state.whData?.warehouses || []}
+              products={state.products}
+              setToast={setToast}
+            />
+          )}
+
+          {tab === 'billing-labor' && (
+            <LaborBillingTab
+              warehouses={state.whData?.warehouses || []}
+              setToast={setToast}
+            />
+          )}
+
+          {tab === 'tracking-rules' && (
+            <ShipmentComplianceTab
+              warehouses={state.whData?.warehouses || []}
+              setToast={setToast}
+            />
+          )}
+
+          {tab === 'control-tower' && (
+            <ControlTowerTab
+              warehouses={state.whData?.warehouses || []}
+              onNavigateTab={setTab}
+              setToast={setToast}
+            />
+          )}
+
+          {tab === 'cross-dock' && (
+            <CrossDockTab
+              warehouses={state.whData?.warehouses || []}
+              products={state.products}
+              setToast={setToast}
+            />
+          )}
+
+          {tab === 'cold-chain' && (
+            <ColdChainMonitorTab
+              warehouses={state.whData?.warehouses || []}
+              setToast={setToast}
+            />
+          )}
+
+          {tab === 'slotting' && (
+            <SlottingOptimizationTab
+              warehouses={state.whData?.warehouses || []}
+              products={state.products}
+              setToast={setToast}
+            />
+          )}
+
+          {tab === 'cartonization' && (
+            <CartonizationFreightTab
+              warehouses={state.whData?.warehouses || []}
+              products={state.products}
+              setToast={setToast}
+            />
+          )}
+
+          {tab === 'rma-inspection' && (
+            <RmaInspectionTab
+              warehouses={state.whData?.warehouses || []}
+              products={state.products}
+              suppliers={state.suppliers}
+              setToast={setToast}
+            />
+          )}
+
+          {tab === 'kitting-vas' && (
+            <KittingVasTab
+              warehouses={state.whData?.warehouses || []}
+              products={state.products}
+              setToast={setToast}
+            />
           )}
 
           {tab === 'audit' && (
