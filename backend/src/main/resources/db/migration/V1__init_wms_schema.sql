@@ -1,0 +1,288 @@
+-- ENTERPRISE WMS RELATIONAL MYSQL 8 SCHEMA (29 TABLES)
+
+CREATE TABLE IF NOT EXISTS roles (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  name VARCHAR(50) NOT NULL UNIQUE
+);
+
+CREATE TABLE IF NOT EXISTS users (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  full_name VARCHAR(120) NOT NULL,
+  email VARCHAR(150) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  phone VARCHAR(30),
+  active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS user_roles (
+  user_id BIGINT NOT NULL,
+  role_id BIGINT NOT NULL,
+  PRIMARY KEY (user_id, role_id),
+  FOREIGN KEY (user_id) REFERENCES users(id),
+  FOREIGN KEY (role_id) REFERENCES roles(id)
+);
+
+CREATE TABLE IF NOT EXISTS warehouses (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  code VARCHAR(40) NOT NULL UNIQUE,
+  name VARCHAR(150) NOT NULL,
+  address VARCHAR(255) NOT NULL,
+  city VARCHAR(80),
+  capacity_units INT NOT NULL DEFAULT 10000,
+  manager_user_id BIGINT,
+  active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS warehouse_zones (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  warehouse_id BIGINT NOT NULL,
+  code VARCHAR(50) NOT NULL,
+  name VARCHAR(100) NOT NULL,
+  FOREIGN KEY (warehouse_id) REFERENCES warehouses(id)
+);
+
+CREATE TABLE IF NOT EXISTS warehouse_aisles (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  zone_id BIGINT NOT NULL,
+  code VARCHAR(50) NOT NULL,
+  FOREIGN KEY (zone_id) REFERENCES warehouse_zones(id)
+);
+
+CREATE TABLE IF NOT EXISTS warehouse_racks (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  aisle_id BIGINT NOT NULL,
+  code VARCHAR(50) NOT NULL,
+  FOREIGN KEY (aisle_id) REFERENCES warehouse_aisles(id)
+);
+
+CREATE TABLE IF NOT EXISTS warehouse_bins (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  rack_id BIGINT NOT NULL,
+  warehouse_id BIGINT NOT NULL,
+  location_code VARCHAR(80) NOT NULL UNIQUE,
+  max_capacity INT NOT NULL DEFAULT 500,
+  FOREIGN KEY (rack_id) REFERENCES warehouse_racks(id),
+  FOREIGN KEY (warehouse_id) REFERENCES warehouses(id)
+);
+
+CREATE TABLE IF NOT EXISTS categories (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  name VARCHAR(100) NOT NULL UNIQUE,
+  parent_id BIGINT,
+  description VARCHAR(255)
+);
+
+CREATE TABLE IF NOT EXISTS products (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  sku VARCHAR(60) NOT NULL UNIQUE,
+  barcode VARCHAR(80) UNIQUE,
+  name VARCHAR(160) NOT NULL,
+  description VARCHAR(500),
+  category_id BIGINT NOT NULL,
+  brand VARCHAR(80),
+  unit_of_measure VARCHAR(30) NOT NULL DEFAULT 'PCS',
+  purchase_price DECIMAL(12,2) NOT NULL,
+  selling_price DECIMAL(12,2) NOT NULL,
+  reorder_level INT NOT NULL DEFAULT 15,
+  active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (category_id) REFERENCES categories(id)
+);
+
+CREATE TABLE IF NOT EXISTS suppliers (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  name VARCHAR(150) NOT NULL,
+  company_name VARCHAR(150),
+  contact_person VARCHAR(120),
+  email VARCHAR(150),
+  phone VARCHAR(30),
+  address VARCHAR(255),
+  gstin VARCHAR(30),
+  active BOOLEAN NOT NULL DEFAULT TRUE
+);
+
+CREATE TABLE IF NOT EXISTS customers (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  name VARCHAR(150) NOT NULL,
+  email VARCHAR(150),
+  phone VARCHAR(30),
+  billing_address VARCHAR(255),
+  shipping_address VARCHAR(255),
+  active BOOLEAN NOT NULL DEFAULT TRUE
+);
+
+CREATE TABLE IF NOT EXISTS inventory (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  warehouse_id BIGINT NOT NULL,
+  product_id BIGINT NOT NULL,
+  bin_id BIGINT,
+  quantity_on_hand INT NOT NULL DEFAULT 0,
+  quantity_reserved INT NOT NULL DEFAULT 0,
+  batch_number VARCHAR(80),
+  expiry_date DATE,
+  version BIGINT DEFAULT 0,
+  UNIQUE KEY uk_wh_prod (warehouse_id, product_id),
+  FOREIGN KEY (warehouse_id) REFERENCES warehouses(id),
+  FOREIGN KEY (product_id) REFERENCES products(id)
+);
+
+CREATE TABLE IF NOT EXISTS inventory_movements (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  warehouse_id BIGINT NOT NULL,
+  product_id BIGINT NOT NULL,
+  movement_type VARCHAR(40) NOT NULL,
+  qty_delta INT NOT NULL,
+  balance_after INT NOT NULL,
+  reference_number VARCHAR(80),
+  notes VARCHAR(255),
+  actor_email VARCHAR(150),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS purchase_orders (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  po_number VARCHAR(60) NOT NULL UNIQUE,
+  supplier_id BIGINT NOT NULL,
+  warehouse_id BIGINT NOT NULL,
+  status VARCHAR(30) NOT NULL,
+  subtotal DECIMAL(14,2) NOT NULL,
+  tax_amount DECIMAL(14,2) NOT NULL,
+  total_amount DECIMAL(14,2) NOT NULL,
+  created_by VARCHAR(150),
+  approved_by VARCHAR(150),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS purchase_order_items (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  purchase_order_id BIGINT NOT NULL,
+  product_id BIGINT NOT NULL,
+  ordered_qty INT NOT NULL,
+  received_qty INT NOT NULL DEFAULT 0,
+  unit_price DECIMAL(12,2) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS goods_receipts (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  grn_number VARCHAR(60) NOT NULL UNIQUE,
+  purchase_order_id BIGINT NOT NULL,
+  warehouse_id BIGINT NOT NULL,
+  received_by VARCHAR(150),
+  received_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS goods_receipt_items (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  goods_receipt_id BIGINT NOT NULL,
+  product_id BIGINT NOT NULL,
+  accepted_qty INT NOT NULL,
+  damaged_qty INT NOT NULL DEFAULT 0,
+  rejected_qty INT NOT NULL DEFAULT 0,
+  batch_number VARCHAR(80),
+  expiry_date DATE
+);
+
+CREATE TABLE IF NOT EXISTS stock_transfers (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  transfer_number VARCHAR(60) NOT NULL UNIQUE,
+  source_warehouse_id BIGINT NOT NULL,
+  destination_warehouse_id BIGINT NOT NULL,
+  status VARCHAR(30) NOT NULL,
+  requested_by VARCHAR(150),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS stock_transfer_items (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  stock_transfer_id BIGINT NOT NULL,
+  product_id BIGINT NOT NULL,
+  quantity INT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sales_orders (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  order_number VARCHAR(60) NOT NULL UNIQUE,
+  customer_id BIGINT NOT NULL,
+  warehouse_id BIGINT NOT NULL,
+  status VARCHAR(30) NOT NULL,
+  total_amount DECIMAL(14,2) NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS sales_order_items (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  sales_order_id BIGINT NOT NULL,
+  product_id BIGINT NOT NULL,
+  quantity INT NOT NULL,
+  picked_qty INT NOT NULL DEFAULT 0,
+  unit_price DECIMAL(12,2) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS stock_reservations (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  sales_order_id BIGINT NOT NULL,
+  warehouse_id BIGINT NOT NULL,
+  product_id BIGINT NOT NULL,
+  reserved_qty INT NOT NULL,
+  released BOOLEAN NOT NULL DEFAULT FALSE
+);
+
+CREATE TABLE IF NOT EXISTS picking_tasks (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  sales_order_id BIGINT NOT NULL,
+  assigned_staff VARCHAR(150),
+  status VARCHAR(30) NOT NULL,
+  notes VARCHAR(255)
+);
+
+CREATE TABLE IF NOT EXISTS packing_records (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  sales_order_id BIGINT NOT NULL,
+  package_code VARCHAR(60) NOT NULL,
+  weight_kg DECIMAL(10,2),
+  dimensions_cm VARCHAR(60),
+  packed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS shipments (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  sales_order_id BIGINT NOT NULL,
+  tracking_number VARCHAR(80) NOT NULL UNIQUE,
+  carrier VARCHAR(80) NOT NULL,
+  status VARCHAR(30) NOT NULL,
+  dispatched_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS returns (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  return_number VARCHAR(60) NOT NULL UNIQUE,
+  return_type VARCHAR(30) NOT NULL,
+  warehouse_id BIGINT NOT NULL,
+  reference_number VARCHAR(80),
+  reason VARCHAR(255),
+  status VARCHAR(30) NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS return_items (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  return_id BIGINT NOT NULL,
+  product_id BIGINT NOT NULL,
+  quantity INT NOT NULL,
+  item_condition VARCHAR(40) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS audit_logs (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  actor_email VARCHAR(150),
+  action VARCHAR(80) NOT NULL,
+  entity_type VARCHAR(80) NOT NULL,
+  entity_id VARCHAR(80),
+  description VARCHAR(500),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);

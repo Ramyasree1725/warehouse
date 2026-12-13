@@ -1,0 +1,29 @@
+server:
+  port: ${SERVER_PORT:8097}
+
+spring:
+  application:
+    name: enterprise-wms
+  datasource:
+    url: ${DB_URL:jdbc:h2:mem:wms_dev;MODE=MySQL;DB_CLOSE_DELAY=-1;DATABASE_TO_UPPER=false}
+    driver-class-name: ${DB_DRIVER:org.h2.Driver}
+    username: ${DB_USER:sa}
+    password: ${DB_PASS:}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: false
+
+wms:
+  jwt:
+    secret: ${JWT_SECRET:wms-enterprise-dev-secret-key-256bit-minimum-length-change-in-prod}
+    expiration-ms: 86400000
+  cors:
+    origin: ${CORS_ORIGIN:http://localhost:5185}
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
