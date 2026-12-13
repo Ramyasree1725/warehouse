@@ -26,13 +26,23 @@ git commit -m "Add extended Enterprise WMS modules (10k+ LOC)"
 
 git branch -M main
 
+echo Syncing with remote origin/main...
+git pull origin main --rebase --autostash
+if errorlevel 1 (
+    echo.
+    echo [ERROR] Rebase pull failed. Aborting rebase so your files stay safe...
+    git rebase --abort >nul 2>&1
+    echo Try running: git pull origin main --no-rebase
+    echo.
+    pause
+    exit /b 1
+)
+
 echo Pushing to GitHub (origin main)...
 git push -u origin main
 if errorlevel 1 (
     echo.
-    echo [ERROR] Push failed. If remote has newer commits, run:
-    echo   git pull origin main --rebase
-    echo   git push -u origin main
+    echo [ERROR] Push failed. Please check the error above.
 ) else (
     echo.
     echo [SUCCESS] Code pushed to https://github.com/Ramyasree1725/warehouse
